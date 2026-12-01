@@ -231,7 +231,12 @@ pub fn summary(
         elapsed_ms
     );
     if hardlinks > 0 {
-        let _ = write!(s, ", {hardlinks} hard links counted once");
+        let noun = if hardlinks == 1 {
+            "hard link"
+        } else {
+            "hard links"
+        };
+        let _ = write!(s, ", {hardlinks} {noun} counted once");
     }
     if excluded > 0 {
         let _ = write!(s, ", {excluded} excluded");
@@ -442,5 +447,7 @@ mod tests {
         assert!(s.contains("9.8 KiB in 5 files"), "{s}");
         assert!(s.contains("1 excluded"));
         assert!(s.contains("2 unreadable"));
+        let one = summary(&sample(), 0, 0, 1, 5);
+        assert!(one.contains(", 1 hard link counted once"), "{one}");
     }
 }
