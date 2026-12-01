@@ -6,7 +6,7 @@ use std::path::Path;
 use serde::Serialize;
 
 use crate::scan::{Kind, Node};
-use crate::size::human;
+use crate::size::{human, thousands};
 
 /// How the tree should be drawn.
 #[derive(Debug, Clone)]
@@ -192,7 +192,7 @@ pub fn summary(root: &Node, errors: u64, excluded: u64, elapsed_ms: u128) -> Str
     let mut s = format!(
         "{} in {} {}, scanned in {} ms",
         human(root.size),
-        root.files,
+        thousands(root.files),
         if root.files == 1 { "file" } else { "files" },
         elapsed_ms
     );
