@@ -5,7 +5,7 @@ use std::path::Path;
 
 use serde::Serialize;
 
-use crate::scan::{Kind, Node};
+use crate::scan::{ExtStat, Kind, Node};
 use crate::size::{human, thousands};
 
 /// How the tree should be drawn.
@@ -187,6 +187,34 @@ pub fn top_files(files: &[&Node], base: &Path, total: u64, color: bool) -> Strin
     out
 }
 
+/// Renders a size breakdown by file extension.
+pub fn extensions(stats: &[ExtStat], total: u64, bar_width: usize, color: bool) -> String {
+    let mut out = String::new();
+    let ext_width = stats
+        .iter()
+        .map(|s| s.ext.chars().count())
+        .max()
+        .unwrap_or(0);
+    for s in stats {
+        let pct = percent(s.size, total);
+        let mut line = format!("{:>9} {:>5.1}%", human(s.size), pct);
+        if bar_width > 0 {
+            let b = bar(s.size, total, bar_width);
+            let padded = format!("{b:<bar_width$}");
+            line.push(' ');
+            line.push_str(&paint(&padded, bar_color(pct), color && !b.is_empty()));
+        }
+        let noun = if s.files == 1 { "file" } else { "files" };
+        let _ = writeln!(
+            out,
+            "{line}  {:<ext_width$}  {}",
+            s.ext,
+            paint(&format!("{} {noun}", thousands(s.files)), DIM, color),
+        );
+    }
+    out
+}
+
 /// A one-line summary of the scan.
 pub fn summary(root: &Node, errors: u64, excluded: u64, elapsed_ms: u128) -> String {
     let mut s = format!(
@@ -217,6 +245,8 @@ pub struct JsonReport {
     pub tree: Node,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub top: Option<Vec<JsonFile>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub extensions: Option<Vec<ExtStat>>,
 }
 
 /// A file entry in the JSON `top` list.

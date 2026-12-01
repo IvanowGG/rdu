@@ -8,7 +8,7 @@ use clap::{Parser, ValueEnum};
 use globset::{Glob, GlobSet, GlobSetBuilder};
 
 use crate::render::{self, JsonFile, JsonReport, TreeOptions};
-use crate::scan::{self, ScanOptions};
+use crate::scan::{self, ScanOptions, SortKey};
 use crate::size;
 
 /// A parallel `du` replacement that shows the biggest folders and files as a
@@ -63,6 +63,35 @@ pub struct Args {
     /// Number of worker threads (default: number of CPUs).
     #[arg(short = 'j', long)]
     pub threads: Option<usize>,
+
+    /// Order of entries inside each directory.
+    #[arg(short, long, value_enum, default_value_t = SortArg::Size)]
+    pub sort: SortArg,
+
+    /// Also show total size per file extension (top N, default 10).
+    #[arg(short = 'x', long, value_name = "N", num_args = 0..=1, default_missing_value = "10")]
+    pub by_ext: Option<usize>,
+}
+
+/// The `--sort` setting.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
+pub enum SortArg {
+    /// Largest first.
+    Size,
+    /// Alphabetical.
+    Name,
+    /// Most files first.
+    Files,
+}
+
+impl From<SortArg> for SortKey {
+    fn from(s: SortArg) -> Self {
+        match s {
+            SortArg::Size => SortKey::Size,
+            SortArg::Name => SortKey::Name,
+            SortArg::Files => SortKey::Files,
+        }
+    }
 }
 
 /// The `--color` setting.
@@ -113,12 +142,20 @@ pub fn run(args: &Args, out: &mut dyn Write) -> Result<(), String> {
         .map_err(|e| e.to_string())?;
 
     let started = Instant::now();
-    let (root, stats) = pool
+    let (mut root, stats) = pool
         .install(|| scan::scan(&args.path, &opts))
         .map_err(|e| e.to_string())?;
     let elapsed = started.elapsed().as_millis();
     let errors = stats.errors.load(std::sync::atomic::Ordering::Relaxed);
     let excluded = stats.excluded.load(std::sync::atomic::Ordering::Relaxed);
+    if args.sort != SortArg::Size {
+        scan::sort_tree(&mut root, args.sort.into());
+    }
+    let ext_stats = args.by_ext.map(|n| {
+        let mut stats = scan::by_extension(&root);
+        stats.truncate(n);
+        stats
+    });
 
     let top_n = match (args.top, args.files_only) {
         (Some(n), _) => Some(n),
@@ -158,6 +195,7 @@ pub fn run(args: &Args, out: &mut dyn Write) -> Result<(), String> {
             excluded,
             tree: render::prune(&root, depth, args.limit, args.min_size.unwrap_or(0)),
             top,
+            extensions: ext_stats,
         };
         let json = serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?;
         writeln!(out, "{json}").map_err(|e| e.to_string())?;
@@ -183,6 +221,13 @@ pub fn run(args: &Args, out: &mut dyn Write) -> Result<(), String> {
         let files = scan::largest_files(&root, n);
         text.push_str(&format!("Largest {} files:\n", files.len()));
         text.push_str(&render::top_files(&files, &base, root.size, color));
+    }
+    if let Some(stats) = &ext_stats {
+        if !text.is_empty() {
+            text.push('\n');
+        }
+        text.push_str("Size by file type:\n");
+        text.push_str(&render::extensions(stats, root.size, args.bar_width, color));
     }
     text.push('\n');
     text.push_str(&render::summary(&root, errors, excluded, elapsed));
