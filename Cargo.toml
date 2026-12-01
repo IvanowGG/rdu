@@ -1,6 +1,6 @@
 [package]
 name = "rdu"
-version = "1.1.0"
+version = "1.1.1"
 edition = "2024"
 rust-version = "1.88"
 description = "A parallel du replacement that shows the biggest folders and files as a sorted tree with size bars"

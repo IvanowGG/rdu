@@ -43,9 +43,9 @@ rdu . --files-only --top 10
 `x86_64-pc-windows-msvc`), extract it and put `rdu` on your `PATH`:
 
 ```bash
-curl -LO https://github.com/OWNER/rdu/releases/download/v1.1.0/rdu-v1.1.0-x86_64-unknown-linux-musl.tar.gz
-tar xzf rdu-v1.1.0-x86_64-unknown-linux-musl.tar.gz
-sudo mv rdu-v1.1.0-x86_64-unknown-linux-musl/rdu /usr/local/bin/
+curl -LO https://github.com/OWNER/rdu/releases/download/v1.1.1/rdu-v1.1.1-x86_64-unknown-linux-musl.tar.gz
+tar xzf rdu-v1.1.1-x86_64-unknown-linux-musl.tar.gz
+sudo mv rdu-v1.1.1-x86_64-unknown-linux-musl/rdu /usr/local/bin/
 ```
 
 **With cargo** (Rust 1.88+):
