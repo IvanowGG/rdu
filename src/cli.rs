@@ -14,7 +14,7 @@ use crate::size;
 /// A parallel `du` replacement that shows the biggest folders and files as a
 /// sorted tree with size bars.
 #[derive(Debug, Parser)]
-#[command(name = "rdu", version, about, long_about = None)]
+#[command(name = "rdu", bin_name = "rdu", version, about, long_about = None)]
 pub struct Args {
     /// Directory (or file) to analyse.
     #[arg(default_value = ".")]
