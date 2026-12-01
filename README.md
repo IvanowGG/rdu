@@ -19,10 +19,12 @@
 - **Sorted tree view** with depth limit, size bars, percentages and per-directory entry limits; small or surplus entries are folded into a single "… N more entries" row
 - **`--top N`** lists the largest files anywhere below the path; `--files-only` shows just that list
 - **`--exclude` globs** matched against names and relative paths (`-e target -e '*.log' -e 'src/generated'`), plus `--no-hidden`
+- **`--by-ext`** breakdown of total size and file count per extension
+- **`--sort size|name|files`** to order each directory
 - **`--min-size`** with human input (`500K`, `1.5M`, `2GiB`)
 - **`--json`** output (pruned to the same depth/limit) for scripts
 - Human-readable binary sizes, colors that respect `NO_COLOR` and `--color auto|always|never`
-- Never follows symlinks (no cycles, no double counting); unreadable entries are counted and reported instead of aborting
+- Never follows symlinks (no cycles, no double counting) and counts hard-linked files once on Unix; unreadable entries are counted and reported instead of aborting
 - Single static binary for Windows, Linux and macOS
 
 ## Quick start
@@ -41,9 +43,9 @@ rdu . --files-only --top 10
 `x86_64-pc-windows-msvc`), extract it and put `rdu` on your `PATH`:
 
 ```bash
-curl -LO https://github.com/OWNER/rdu/releases/download/v1.0.0/rdu-v1.0.0-x86_64-unknown-linux-musl.tar.gz
-tar xzf rdu-v1.0.0-x86_64-unknown-linux-musl.tar.gz
-sudo mv rdu-v1.0.0-x86_64-unknown-linux-musl/rdu /usr/local/bin/
+curl -LO https://github.com/OWNER/rdu/releases/download/v1.1.0/rdu-v1.1.0-x86_64-unknown-linux-musl.tar.gz
+tar xzf rdu-v1.1.0-x86_64-unknown-linux-musl.tar.gz
+sudo mv rdu-v1.1.0-x86_64-unknown-linux-musl/rdu /usr/local/bin/
 ```
 
 **With cargo** (Rust 1.88+):
@@ -100,6 +102,7 @@ $ rdu rdu --json -d 1 -n 3 -e target -e .git --top 2
   "files": 18,
   "errors": 0,
   "excluded": 2,
+  "hardlinks": 0,
   "tree": {
     "name": "rdu",
     "kind": "dir",
@@ -115,6 +118,26 @@ $ rdu rdu --json -d 1 -n 3 -e target -e .git --top 2
     ...
   ]
 }
+```
+
+Size per file type:
+
+```console
+$ rdu .cargo/registry -d 1 -n 3 --by-ext 5
+  699 MiB 100.0% ████████████████████  .cargo/registry
+  581 MiB  83.2% ████████████████▋     ├── src/
+ 84.2 MiB  12.1% ██▍                   ├── cache/
+ 33.0 MiB   4.7% ▉                     ├── index/
+    177 B   0.0% ▏                     └── … 1 more entry
+
+Size by file type:
+  429 MiB  61.3% ████████████▎         .rs     19,365 files
+ 84.2 MiB  12.1% ██▍                   .crate  530 files
+ 36.9 MiB   5.3% █                     (none)  2,047 files
+ 36.0 MiB   5.2% █                     .a      6 files
+ 30.7 MiB   4.4% ▉                     .s      1,026 files
+
+699 MiB in 29,093 files, scanned in 419 ms
 ```
 
 More examples:
@@ -141,6 +164,8 @@ rdu . -j 2                         # limit worker threads
 | `-m, --min-size <SIZE>` | `0` | Fold entries smaller than `SIZE` (`500K`, `1.5M`, `2GiB`) |
 | `--bar-width <N>` | `20` | Bar width in cells, `0` hides bars |
 | `--color <WHEN>` | `auto` | `auto` (TTY and no `NO_COLOR`), `always`, `never` |
+| `-s, --sort <KEY>` | `size` | Order inside each directory: `size`, `name` or `files` |
+| `-x, --by-ext [N]` | off | Also show size per file extension (top N, default 10) |
 | `--json` | off | Machine-readable output |
 | `-j, --threads <N>` | CPUs | Worker threads |
 
@@ -153,6 +178,8 @@ usage errors (unknown flag, unparsable size). The JSON example above is abbrevia
 | Largest files | Excludes and min-size |
 | --- | --- |
 | ![top files](docs/screenshots/top.png) | ![exclude](docs/screenshots/exclude.png) |
+| **Size by file type** | |
+| ![by extension](docs/screenshots/by-ext.png) | |
 
 ## Project structure
 
@@ -179,7 +206,6 @@ cargo run --release -- . -e target
 ## Roadmap
 
 - [ ] Disk usage (allocated blocks) in addition to apparent size
-- [ ] Hard-link de-duplication on Unix (inode tracking)
 - [ ] `--one-file-system` to stay on one mount
 - [ ] Interactive TUI mode for drilling down and deleting
 - [ ] Publish to crates.io
