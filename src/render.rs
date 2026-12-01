@@ -190,9 +190,10 @@ pub fn top_files(files: &[&Node], base: &Path, total: u64, color: bool) -> Strin
 /// A one-line summary of the scan.
 pub fn summary(root: &Node, errors: u64, excluded: u64, elapsed_ms: u128) -> String {
     let mut s = format!(
-        "{} in {} files, scanned in {} ms",
+        "{} in {} {}, scanned in {} ms",
         human(root.size),
         root.files,
+        if root.files == 1 { "file" } else { "files" },
         elapsed_ms
     );
     if excluded > 0 {
