@@ -290,3 +290,28 @@ fn by_extension_breakdown() {
     assert_eq!(exts[0]["ext"], ".iso");
     assert_eq!(exts[1]["ext"], "(none)"); // .cache/blob, 50 KiB
 }
+
+#[cfg(unix)]
+#[test]
+fn hard_links_are_counted_once() {
+    let dir = fixture();
+    fs::hard_link(dir.path().join("big.iso"), dir.path().join("big-copy.iso")).unwrap();
+    let json = stdout_of(rdu().arg(dir.path()).arg("--json"));
+    let v: serde_json::Value = serde_json::from_str(&json).unwrap();
+    assert_eq!(v["size"], 219_236, "the second link must not add 100 KiB");
+    assert_eq!(v["hardlinks"], 1);
+    assert_eq!(v["files"], 8);
+}
+
+#[cfg(unix)]
+#[test]
+fn symlinks_are_not_followed() {
+    let dir = fixture();
+    std::os::unix::fs::symlink(dir.path().join("src"), dir.path().join("src-link")).unwrap();
+    let out = stdout_of(rdu().arg(dir.path()).args(["-d", "1", "--color", "never"]));
+    assert!(out.contains("src-link@"), "{out}");
+    assert!(
+        out.contains("214 KiB 100.0%"),
+        "symlinked tree must not be counted: {out}"
+    );
+}
