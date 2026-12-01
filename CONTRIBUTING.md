@@ -7,7 +7,7 @@ Thanks for helping improve rdu!
 Install Rust 1.88 or newer via [rustup](https://rustup.rs), then:
 
 ```bash
-git clone https://github.com/OWNER/rdu.git
+git clone https://github.com/IvanowGG/rdu.git
 cd rdu
 cargo test
 ```

@@ -4,8 +4,8 @@
 
 **A parallel `du` replacement that shows the biggest folders and files as a sorted tree with size bars.**
 
-[![CI](https://github.com/OWNER/rdu/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/rdu/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/OWNER/rdu)](https://github.com/OWNER/rdu/releases)
+[![CI](https://github.com/IvanowGG/rdu/actions/workflows/ci.yml/badge.svg)](https://github.com/IvanowGG/rdu/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/IvanowGG/rdu)](https://github.com/IvanowGG/rdu/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Rust](https://img.shields.io/badge/rust-1.88%2B-orange?logo=rust)
 
@@ -30,7 +30,7 @@
 ## Quick start
 
 ```bash
-cargo install --git https://github.com/OWNER/rdu
+cargo install --git https://github.com/IvanowGG/rdu
 rdu ~/projects -d 2
 rdu . --files-only --top 10
 ```
@@ -38,12 +38,12 @@ rdu . --files-only --top 10
 ## Installation
 
 **Release binary** — download the archive for your platform from the
-[releases page](https://github.com/OWNER/rdu/releases) (`x86_64-unknown-linux-gnu`,
+[releases page](https://github.com/IvanowGG/rdu/releases) (`x86_64-unknown-linux-gnu`,
 `x86_64-unknown-linux-musl`, `x86_64-apple-darwin`, `aarch64-apple-darwin`,
 `x86_64-pc-windows-msvc`), extract it and put `rdu` on your `PATH`:
 
 ```bash
-curl -LO https://github.com/OWNER/rdu/releases/download/v1.1.1/rdu-v1.1.1-x86_64-unknown-linux-musl.tar.gz
+curl -LO https://github.com/IvanowGG/rdu/releases/download/v1.1.1/rdu-v1.1.1-x86_64-unknown-linux-musl.tar.gz
 tar xzf rdu-v1.1.1-x86_64-unknown-linux-musl.tar.gz
 sudo mv rdu-v1.1.1-x86_64-unknown-linux-musl/rdu /usr/local/bin/
 ```
@@ -51,13 +51,13 @@ sudo mv rdu-v1.1.1-x86_64-unknown-linux-musl/rdu /usr/local/bin/
 **With cargo** (Rust 1.88+):
 
 ```bash
-cargo install --git https://github.com/OWNER/rdu
+cargo install --git https://github.com/IvanowGG/rdu
 ```
 
 **From source**:
 
 ```bash
-git clone https://github.com/OWNER/rdu.git
+git clone https://github.com/IvanowGG/rdu.git
 cd rdu
 cargo build --release      # binary in target/release/rdu
 ```
