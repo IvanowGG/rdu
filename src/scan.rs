@@ -204,3 +204,154 @@ fn collect_files<'a>(node: &'a Node, out: &mut Vec<&'a Node>) {
         out.push(node);
     }
 }
+
+/// Orderings for directory children.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum SortKey {
+    /// Largest first (the default).
+    #[default]
+    Size,
+    /// Alphabetical, case-insensitive.
+    Name,
+    /// Most files first.
+    Files,
+}
+
+/// Re-sorts every directory in the tree by `key`.
+pub fn sort_tree(node: &mut Node, key: SortKey) {
+    match key {
+        SortKey::Size => sort_children(&mut node.children),
+        SortKey::Name => node.children.sort_by(|a, b| {
+            a.name
+                .to_lowercase()
+                .cmp(&b.name.to_lowercase())
+                .then_with(|| a.name.cmp(&b.name))
+        }),
+        SortKey::Files => node.children.sort_by(|a, b| {
+            b.files
+                .cmp(&a.files)
+                .then_with(|| b.size.cmp(&a.size))
+                .then_with(|| a.name.cmp(&b.name))
+        }),
+    }
+    for child in &mut node.children {
+        sort_tree(child, key);
+    }
+}
+
+/// Total size and count of files sharing an extension.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct ExtStat {
+    /// Lower-cased extension with a leading dot, or `(none)`.
+    pub ext: String,
+    pub size: u64,
+    pub files: u64,
+}
+
+/// Aggregates file sizes by extension, largest total first.
+pub fn by_extension(root: &Node) -> Vec<ExtStat> {
+    let mut files = Vec::new();
+    collect_files(root, &mut files);
+    let mut map: std::collections::HashMap<String, (u64, u64)> = std::collections::HashMap::new();
+    for f in files {
+        let ext = Path::new(&f.name)
+            .extension()
+            .map(|e| format!(".{}", e.to_string_lossy().to_lowercase()))
+            .unwrap_or_else(|| "(none)".to_string());
+        let entry = map.entry(ext).or_default();
+        entry.0 += f.size;
+        entry.1 += 1;
+    }
+    let mut out: Vec<ExtStat> = map
+        .into_iter()
+        .map(|(ext, (size, files))| ExtStat { ext, size, files })
+        .collect();
+    out.sort_by(|a, b| b.size.cmp(&a.size).then_with(|| a.ext.cmp(&b.ext)));
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn file(name: &str, size: u64) -> Node {
+        Node {
+            name: name.into(),
+            path: PathBuf::from(name),
+            kind: Kind::File,
+            size,
+            files: 1,
+            children: vec![],
+        }
+    }
+
+    fn dir(name: &str, children: Vec<Node>) -> Node {
+        Node {
+            name: name.into(),
+            path: PathBuf::from(name),
+            kind: Kind::Dir,
+            size: children.iter().map(|c| c.size).sum(),
+            files: children.iter().map(|c| c.files).sum(),
+            children,
+        }
+    }
+
+    fn sample() -> Node {
+        dir(
+            "root",
+            vec![
+                file("b.LOG", 50),
+                dir(
+                    "Assets",
+                    vec![file("x.png", 10), file("y.png", 15), file("z", 1)],
+                ),
+                file("a.log", 70),
+                file("Makefile", 5),
+            ],
+        )
+    }
+
+    #[test]
+    fn groups_by_extension_case_insensitively() {
+        let stats = by_extension(&sample());
+        let got: Vec<(&str, u64, u64)> = stats
+            .iter()
+            .map(|s| (s.ext.as_str(), s.size, s.files))
+            .collect();
+        assert_eq!(
+            got,
+            vec![(".log", 120, 2), (".png", 25, 2), ("(none)", 6, 2)]
+        );
+    }
+
+    #[test]
+    fn sorts_tree_by_each_key() {
+        let names = |n: &Node| {
+            n.children
+                .iter()
+                .map(|c| c.name.clone())
+                .collect::<Vec<_>>()
+        };
+        let mut root = sample();
+
+        sort_tree(&mut root, SortKey::Size);
+        assert_eq!(names(&root), ["a.log", "b.LOG", "Assets", "Makefile"]);
+
+        sort_tree(&mut root, SortKey::Name);
+        assert_eq!(names(&root), ["a.log", "Assets", "b.LOG", "Makefile"]);
+        assert_eq!(names(&root.children[1]), ["x.png", "y.png", "z"]);
+
+        sort_tree(&mut root, SortKey::Files);
+        assert_eq!(names(&root), ["Assets", "a.log", "b.LOG", "Makefile"]);
+    }
+
+    #[test]
+    fn largest_files_across_levels() {
+        let root = sample();
+        let top: Vec<&str> = largest_files(&root, 3)
+            .iter()
+            .map(|f| f.name.as_str())
+            .collect();
+        assert_eq!(top, ["a.log", "b.LOG", "y.png"]);
+    }
+}
