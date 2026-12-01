@@ -1,0 +1,21 @@
+# Build output
+/target/
+/dist/
+*.pdb
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# AI tooling
+.claude/
+CLAUDE.md
+AGENTS.md
+.iway/
+*.skill
+skills/
+.cursor/
+
+.env
