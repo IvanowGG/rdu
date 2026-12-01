@@ -224,3 +224,69 @@ fn version_flag() {
         .success()
         .stdout(predicate::str::starts_with("rdu 1."));
 }
+
+#[test]
+fn sort_by_name_and_files() {
+    let dir = fixture();
+    let out = stdout_of(
+        rdu()
+            .arg(dir.path())
+            .args(["-d", "1", "--sort", "name", "--color", "never"]),
+    );
+    let names: Vec<&str> = out
+        .lines()
+        .skip(1)
+        .take_while(|l| !l.is_empty())
+        .map(|l| l.rsplit(' ').next().unwrap())
+        .collect();
+    assert_eq!(
+        names,
+        [".cache/", "big.iso", "logs/", "notes.txt", "src/"],
+        "{out}"
+    );
+
+    let out = stdout_of(
+        rdu()
+            .arg(dir.path())
+            .args(["-d", "1", "-s", "files", "--color", "never"]),
+    );
+    let second = out.lines().nth(1).unwrap();
+    assert!(
+        second.ends_with("logs/") || second.ends_with("src/"),
+        "{out}"
+    );
+}
+
+#[test]
+fn by_extension_breakdown() {
+    let dir = fixture();
+    let out = stdout_of(
+        rdu()
+            .arg(dir.path())
+            .args(["-d", "0", "-x", "--color", "never"]),
+    );
+    assert!(out.contains("Size by file type:"), "{out}");
+    let ext_lines: Vec<&str> = out
+        .lines()
+        .skip_while(|l| !l.starts_with("Size by file type"))
+        .skip(1)
+        .take_while(|l| !l.is_empty())
+        .collect();
+    assert!(
+        ext_lines[0].contains(".iso") && ext_lines[0].ends_with("1 file"),
+        "{out}"
+    );
+    assert!(
+        ext_lines
+            .iter()
+            .any(|l| l.contains(".log") && l.ends_with("2 files")),
+        "{out}"
+    );
+
+    let json = stdout_of(rdu().arg(dir.path()).args(["--json", "--by-ext", "2"]));
+    let v: serde_json::Value = serde_json::from_str(&json).unwrap();
+    let exts = v["extensions"].as_array().unwrap();
+    assert_eq!(exts.len(), 2);
+    assert_eq!(exts[0]["ext"], ".iso");
+    assert_eq!(exts[1]["ext"], "(none)"); // .cache/blob, 50 KiB
+}
