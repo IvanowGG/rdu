@@ -148,6 +148,7 @@ pub fn run(args: &Args, out: &mut dyn Write) -> Result<(), String> {
     let elapsed = started.elapsed().as_millis();
     let errors = stats.errors.load(std::sync::atomic::Ordering::Relaxed);
     let excluded = stats.excluded.load(std::sync::atomic::Ordering::Relaxed);
+    let hardlinks = stats.hardlinks.load(std::sync::atomic::Ordering::Relaxed);
     if args.sort != SortArg::Size {
         scan::sort_tree(&mut root, args.sort.into());
     }
@@ -193,6 +194,7 @@ pub fn run(args: &Args, out: &mut dyn Write) -> Result<(), String> {
             files: root.files,
             errors,
             excluded,
+            hardlinks,
             tree: render::prune(&root, depth, args.limit, args.min_size.unwrap_or(0)),
             top,
             extensions: ext_stats,
@@ -230,7 +232,9 @@ pub fn run(args: &Args, out: &mut dyn Write) -> Result<(), String> {
         text.push_str(&render::extensions(stats, root.size, args.bar_width, color));
     }
     text.push('\n');
-    text.push_str(&render::summary(&root, errors, excluded, elapsed));
+    text.push_str(&render::summary(
+        &root, errors, excluded, hardlinks, elapsed,
+    ));
     text.push('\n');
     out.write_all(text.as_bytes()).map_err(|e| e.to_string())
 }

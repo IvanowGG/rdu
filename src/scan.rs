@@ -57,6 +57,34 @@ pub struct ScanOptions {
 pub struct ScanStats {
     pub errors: AtomicU64,
     pub excluded: AtomicU64,
+    /// Extra hard links to already-counted files (Unix only); their size is not counted again.
+    pub hardlinks: AtomicU64,
+    seen_inodes: std::sync::Mutex<std::collections::HashSet<(u64, u64)>>,
+}
+
+impl ScanStats {
+    /// Returns true if this (device, inode) pair was already counted.
+    #[cfg_attr(not(unix), allow(dead_code))]
+    fn already_seen(&self, dev: u64, ino: u64) -> bool {
+        let mut seen = self.seen_inodes.lock().unwrap_or_else(|e| e.into_inner());
+        !seen.insert((dev, ino))
+    }
+}
+
+/// Counts a hard-linked file only once: later links get size 0.
+#[cfg(unix)]
+fn dedupe_hardlink(mut node: Node, meta: &fs::Metadata, stats: &ScanStats) -> Node {
+    use std::os::unix::fs::MetadataExt;
+    if node.kind == Kind::File && meta.nlink() > 1 && stats.already_seen(meta.dev(), meta.ino()) {
+        node.size = 0;
+        stats.hardlinks.fetch_add(1, Ordering::Relaxed);
+    }
+    node
+}
+
+#[cfg(not(unix))]
+fn dedupe_hardlink(node: Node, _meta: &fs::Metadata, _stats: &ScanStats) -> Node {
+    node
 }
 
 /// Errors that stop a scan before it starts.
@@ -159,7 +187,7 @@ fn scan_dir(dir: &Path, name: String, root: &Path, opts: &ScanOptions, stats: &S
             }
             match fs::symlink_metadata(&path) {
                 Ok(meta) if meta.is_dir() => Some(scan_dir(&path, child_name, root, opts, stats)),
-                Ok(meta) => Some(leaf(path, child_name, &meta)),
+                Ok(meta) => Some(dedupe_hardlink(leaf(path, child_name, &meta), &meta, stats)),
                 Err(_) => {
                     stats.errors.fetch_add(1, Ordering::Relaxed);
                     None

@@ -216,7 +216,13 @@ pub fn extensions(stats: &[ExtStat], total: u64, bar_width: usize, color: bool) 
 }
 
 /// A one-line summary of the scan.
-pub fn summary(root: &Node, errors: u64, excluded: u64, elapsed_ms: u128) -> String {
+pub fn summary(
+    root: &Node,
+    errors: u64,
+    excluded: u64,
+    hardlinks: u64,
+    elapsed_ms: u128,
+) -> String {
     let mut s = format!(
         "{} in {} {}, scanned in {} ms",
         human(root.size),
@@ -224,6 +230,9 @@ pub fn summary(root: &Node, errors: u64, excluded: u64, elapsed_ms: u128) -> Str
         if root.files == 1 { "file" } else { "files" },
         elapsed_ms
     );
+    if hardlinks > 0 {
+        let _ = write!(s, ", {hardlinks} hard links counted once");
+    }
     if excluded > 0 {
         let _ = write!(s, ", {excluded} excluded");
     }
@@ -242,6 +251,8 @@ pub struct JsonReport {
     pub files: u64,
     pub errors: u64,
     pub excluded: u64,
+    /// Extra hard links whose size was not counted again (Unix).
+    pub hardlinks: u64,
     pub tree: Node,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub top: Option<Vec<JsonFile>>,
@@ -426,7 +437,8 @@ mod tests {
 
     #[test]
     fn summary_mentions_errors() {
-        let s = summary(&sample(), 2, 1, 5);
+        let s = summary(&sample(), 2, 1, 3, 5);
+        assert!(s.contains("3 hard links counted once"), "{s}");
         assert!(s.contains("9.8 KiB in 5 files"), "{s}");
         assert!(s.contains("1 excluded"));
         assert!(s.contains("2 unreadable"));
