@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-01
+
+### Added
+
+- `--by-ext [N]` shows total size and file count per file extension (also in `--json` as `extensions`).
+- `--sort size|name|files` controls the order of entries inside each directory.
+- Hard-linked files are counted once on Unix; the summary and JSON (`hardlinks`) report extra links.
+- Integration tests for hard links and symlinks on Unix.
+
 ## [1.0.0] - 2026-12-01
 
 ### Added
@@ -22,5 +31,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CI (fmt, clippy, MSRV 1.88, tests on Linux/Windows/macOS) and a release workflow that builds
   binaries for five targets with SHA-256 checksums.
 
-[Unreleased]: https://github.com/OWNER/rdu/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/OWNER/rdu/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/OWNER/rdu/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/OWNER/rdu/releases/tag/v1.0.0
